@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -127,13 +127,25 @@ namespace Bimangle.ForgeEngine.Revit.Utility
         }
 
         /// <summary>
-        /// 获得测量点的内部坐标
+        /// 获得测量点的内部坐标；模型无测量点时返回 XYZ.Zero
         /// </summary>
         /// <param name="doc"></param>
         /// <returns></returns>
         public static RevitXYZ GetSurveyPointLocation(this Document doc)
         {
-#if R2014 || R2015 || R2016 || R2017 || R2018 || R2018 || R2019 || R2020
+            RevitXYZ position;
+            return doc.TryGetSurveyPointLocation(out position) ? position : RevitXYZ.Zero;
+        }
+
+        /// <summary>
+        /// 尝试获得测量点的内部坐标；模型无测量点时返回 false
+        /// </summary>
+        /// <param name="doc"></param>
+        /// <param name="position">测量点内部坐标；未找到时为 XYZ.Zero</param>
+        /// <returns></returns>
+        public static bool TryGetSurveyPointLocation(this Document doc, out RevitXYZ position)
+        {
+#if R2014 || R2015 || R2016 || R2017 || R2018 || R2019 || R2020
             var points = new FilteredElementCollector(doc)
                 .OfClass(typeof(BasePoint))
                 .Cast<BasePoint>();
@@ -142,7 +154,11 @@ namespace Bimangle.ForgeEngine.Revit.Utility
                 if (bp.IsShared)
                 {
                     var xyz = bp.GetPosition();
-                    if (xyz != null) return xyz;
+                    if (xyz != null)
+                    {
+                        position = xyz;
+                        return true;
+                    }
                 }
             }
 #else
@@ -150,11 +166,16 @@ namespace Bimangle.ForgeEngine.Revit.Utility
             if(point != null)
             {
                 var xyz = point.Position;
-                if (xyz != null) return xyz;
+                if (xyz != null)
+                {
+                    position = xyz;
+                    return true;
+                }
             }
 #endif
 
-            return RevitXYZ.Zero;
+            position = RevitXYZ.Zero;
+            return false;
         }
 
 
